@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Финансовый калькулятор</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --card: #1a1a24;
+      --border: #2a2a3a;
+      --accent: #c8a96e;
+      --accent2: #e8c98e;
+      --text: #f0ede8;
+      --muted: #7a7a8a;
+      --success: #4ecb8d;
+      --radius: 16px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Manrope', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(200,169,110,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px; right: -200px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(78,203,141,0.05) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+      position: relative;
+      z-index: 1;
+    }
+    header { text-align: center; padding: 40px 0 36px; }
+    header .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px;
+      letter-spacing: 6px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      opacity: 0.8;
+    }
+    header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(36px, 9vw, 52px);
+      letter-spacing: 2px;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 50%, #a07840 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p { margin-top: 10px; font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 5px;
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 10px 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 9px;
+      transition: all 0.25s;
+    }
+    .tab-btn.active { background: var(--card); color: var(--accent); box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+    .tab-btn.full { grid-column: 1 / -1; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+      animation: fadeUp 0.3s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card-title { font-size: 11px; font-weight: 700; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; margin-bottom: 20px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+
+    .input-wrap { position: relative; margin-bottom: 16px; }
+    .input-wrap .prefix {
+      position: absolute;
+      left: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 700;
+      pointer-events: none;
+    }
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Manrope', sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      padding: 14px 14px 14px 36px;
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--border); font-size: 16px; }
+
+    .rate-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+    .rate-box label { margin-bottom: 4px; }
+    .rate-box input { font-size: 16px; padding: 0; background: transparent; border: none; padding-left: 0; }
+    .rate-box input:focus { border: none; }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent) 0%, #a07840 100%);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 4px;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(200,169,110,0.25); }
+    .btn:active { transform: translateY(0); }
+
+    .result-card {
+      background: linear-gradient(135deg, #1a2218 0%, #131a13 100%);
+      border: 1.5px solid rgba(78,203,141,0.25);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 16px;
+      animation: fadeUp 0.3s ease;
+    }
+    .result-label { font-size: 11px; font-weight: 700; letter-spacing: 3px; color: var(--success); text-transform: uppercase; margin-bottom: 8px; }
+    .result-main { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 1px; color: var(--success); line-height: 1; margin-bottom: 4px; }
+    .result-sub { font-size: 12px; color: var(--muted); }
+
+    .message-box, .inst-message {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.9;
+      color: var(--text);
+      white-space: pre-line;
+      position: relative;
+      margin-top: 12px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: var(--border);
+      border: none;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: 'Manrope', sans-serif;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { background: var(--accent); color: #0a0a0f; }
+    .copy-btn.copied { background: var(--success); color: #0a0a0f; }
+
+    .installment-results { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .inst-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .inst-card.highlight { background: linear-gradient(135deg, #1a2218 0%, #131a13 100%); border-color: rgba(78,203,141,0.3); }
+    .inst-months { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .inst-pct { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .inst-amount { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; color: var(--success); }
+    .inst-currency { font-size: 12px; color: var(--muted); text-align: right; }
+
+    .rate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(200,169,110,0.1);
+      border: 1px solid rgba(200,169,110,0.2);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .rate-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    select {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Manrope', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 14px;
+      outline: none;
+      cursor: pointer;
+      margin-bottom: 16px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c8a96e' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+    select:focus { border-color: var(--accent); }
+    select option { background: var(--card); }
+
+    .big-rate { font-family: 'Bebas Neue', sans-serif; font-size: 64px; letter-spacing: 2px; color: var(--success); line-height: 1; margin-bottom: 6px; }
+
+    /* Mixed summary boxes */
+    .summary-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .summary-box {
+      flex: 1;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .summary-box.green { border-color: rgba(78,203,141,0.3); background: linear-gradient(135deg, #1a2218 0%, #131a13 100%); }
+    .summary-box.gold { border-color: rgba(200,169,110,0.3); background: linear-gradient(135deg, #1e1a10 0%, #141208 100%); }
+    .summary-box-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .summary-box-val { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: var(--success); line-height: 1; }
+    .summary-box.gold .summary-box-val { color: var(--accent); }
+
+    .hidden { display: none; }
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+    footer { text-align: center; padding: 20px; font-size: 11px; color: var(--border); letter-spacing: 1px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">ФИНАНСОВЫЙ ИНСТРУМЕНТ</div>
+    <h1>КАЛЬКУЛЯТОР</h1>
+    <p>Конвертер · Рассрочка · Анализ</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('converter')">💱 Конвертер</button>
+    <button class="tab-btn" onclick="switchTab('installment')">📅 Рассрочка</button>
+    <button class="tab-btn" onclick="switchTab('ratecalc')">🔍 Курс оплаты</button>
+    <button class="tab-btn" onclick="switchTab('paidinst')">✅ Оплачено</button>
+    <button class="tab-btn" onclick="switchTab('mixed')">💵 Нал / Рассрочка</button>
+    <button class="tab-btn" onclick="switchTab('cashrest')">💰 Нал / Ост расс</button>
+  </div>
+
+  <!-- TAB 1: CONVERTER -->
+  <div id="tab-converter">
+    <div class="card">
+      <div class="card-title">Курс Halyk Bank</div>
+
+      <!-- AI Rate Widget -->
+      <div id="rate-widget" style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Актуальный курс USD</div>
+            <div id="widget-rate-display" style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--accent);line-height:1;">—</div>
+            <div id="widget-rate-meta" style="font-size:11px;color:var(--muted);margin-top:2px;">нажмите кнопку для получения</div>
+            <div id="widget-rate-timer" style="font-size:10px;color:var(--border);margin-top:2px;display:none;">⏱ следующее обновление через <span id="timer-countdown">30:00</span></div>
+          </div>
+          <button id="fetch-rate-btn" onclick="fetchHalykRate()" style="flex-shrink:0;padding:10px 16px;background:linear-gradient(135deg,var(--accent),#a07840);color:#0a0a0f;border:none;border-radius:10px;font-family:'Manrope',sans-serif;font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;white-space:nowrap;">
+            ⟳ Обновить курс
+          </button>
+        </div>
+        <div id="widget-loading" style="display:none;margin-top:10px;font-size:12px;color:var(--muted);align-items:center;gap:8px;">
+          <span style="display:inline-block;width:12px;height:12px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;"></span>
+          <span id="widget-loading-text">Загружаем курс Halyk Bank...</span>
+        </div>
+      </div>
+
+      <div class="rate-box">
+        <label>Продажа (можно изменить вручную)</label>
+        <input type="number" id="rate-sell" placeholder="492" step="0.1"/>
+      </div>
+      <div id="rate-badge-wrap" class="hidden">
+        <div class="rate-badge" id="rate-badge-text">Курс установлен</div>
+      </div>
+      <div class="divider"></div>
+      <label>Сумма в долларах</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="usd-amount" placeholder="1000" step="1"/>
+      </div>
+      <button class="btn" onclick="calculate()">Рассчитать →</button>
+    </div>
+    <div id="converter-result" class="hidden">
+      <div class="result-card">
+        <div class="result-label">К оплате</div>
+        <div class="result-main" id="result-tenge">—</div>
+        <div class="result-sub" id="result-sub"></div>
+      </div>
+      <div style="position:relative">
+        <div class="message-box" id="message-text"></div>
+        <button class="copy-btn" id="copy-btn" onclick="copyMsg('message-text','copy-btn')">КОПИРОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: INSTALLMENT -->
+  <div id="tab-installment" class="hidden">
+    <div class="card">
+      <div class="card-title">Рассрочка</div>
+      <label>Сумма к получению (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="inst-amount" placeholder="500000" step="1000"/>
+      </div>
+      <button class="btn" onclick="calculateInstallment()">Рассчитать →</button>
+    </div>
+    <div id="installment-result" class="hidden">
+      <div class="installment-results">
+        <div class="inst-card highlight">
+          <div>
+            <div class="inst-months">12 МЕСЯЦЕВ</div>
+            <div class="inst-pct">+13% комиссия</div>
+          </div>
+          <div style="text-align:right">
+            <div class="inst-amount" id="inst-12">—</div>
+            <div class="inst-currency">тенге</div>
+          </div>
+        </div>
+        <div class="inst-card highlight">
+          <div>
+            <div class="inst-months">24 МЕСЯЦА</div>
+            <div class="inst-pct">+19% комиссия</div>
+          </div>
+          <div style="text-align:right">
+            <div class="inst-amount" id="inst-24">—</div>
+            <div class="inst-currency">тенге</div>
+          </div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <div class="inst-message" id="inst-message-text"></div>
+        <button class="copy-btn" id="copy-inst-btn" onclick="copyMsg('inst-message-text','copy-inst-btn')">КОПИРОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: RATE CALCULATOR -->
+  <div id="tab-ratecalc" class="hidden">
+    <div class="card">
+      <div class="card-title">Определить курс оплаты</div>
+      <label>Сумма оплаты (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="paid-tenge" placeholder="1200000" step="1000"/>
+      </div>
+      <label>Сумма взноса (доллары)</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="paid-usd" placeholder="2000" step="1"/>
+      </div>
+      <button class="btn" onclick="calculateRate()">Определить курс →</button>
+    </div>
+    <div id="ratecalc-result" class="hidden">
+      <div class="result-card">
+        <div class="result-label">Курс оплаты</div>
+        <div class="big-rate" id="rate-result">—</div>
+        <div class="result-sub" id="rate-result-sub">₸ за 1$</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PAID INSTALLMENT -->
+  <div id="tab-paidinst" class="hidden">
+    <div class="card">
+      <div class="card-title">Сумма оплачена в рассрочку</div>
+      <label>Сумма 2-го взноса (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="paidinst-amount" placeholder="1200000" step="1000"/>
+      </div>
+      <label>Рассрочка на</label>
+      <select id="paidinst-months">
+        <option value="12">12 месяцев — 13%</option>
+        <option value="24">24 месяца — 19%</option>
+      </select>
+      <button class="btn" onclick="calculatePaidInstallment()">Рассчитать →</button>
+    </div>
+    <div id="paidinst-result" class="hidden">
+      <div class="result-card">
+        <div class="result-label">Итого оплачено</div>
+        <div class="result-main" id="paidinst-total">—</div>
+        <div class="result-sub" id="paidinst-sub"></div>
+      </div>
+      <div style="position:relative">
+        <div class="inst-message" id="paidinst-message-text"></div>
+        <button class="copy-btn" id="copy-paidinst-btn" onclick="copyMsg('paidinst-message-text','copy-paidinst-btn')">КОПИРОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: MIXED (НАЛ + РАССРОЧКА) -->
+  <div id="tab-mixed" class="hidden">
+    <div class="card">
+      <div class="card-title">Нал / Рассрочка</div>
+      <label>Сумма в рассрочку (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="mixed-inst" placeholder="500000" step="1000"/>
+      </div>
+      <label>Рассрочка на</label>
+      <select id="mixed-months">
+        <option value="12">12 месяцев — 13%</option>
+        <option value="24">24 месяца — 19%</option>
+      </select>
+      <label>Общая сумма взноса (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="mixed-total" placeholder="1150000" step="1000"/>
+      </div>
+      <button class="btn" onclick="calculateMixed()">Рассчитать →</button>
+    </div>
+    <div id="mixed-result" class="hidden">
+      <div class="summary-row">
+        <div class="summary-box gold">
+          <div class="summary-box-label">Рассрочка</div>
+          <div class="summary-box-val" id="mixed-inst-display">—</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px" id="mixed-inst-net-label"></div>
+        </div>
+        <div class="summary-box green">
+          <div class="summary-box-label">Наличными</div>
+          <div class="summary-box-val" id="mixed-cash-display">—</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">тенге</div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <div class="inst-message" id="mixed-message-text"></div>
+        <button class="copy-btn" id="copy-mixed-btn" onclick="copyMsg('mixed-message-text','copy-mixed-btn')">КОПИРОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: НАЛ / ОСТАТОК В РАССРОЧКУ -->
+  <div id="tab-cashrest" class="hidden">
+    <div class="card">
+      <div class="card-title">Нал / Ост расс</div>
+      <label>Оплачено наличными (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="cashrest-cash" placeholder="500000" step="1000"/>
+      </div>
+      <label>Общая сумма (тенге)</label>
+      <div class="input-wrap">
+        <span class="prefix">₸</span>
+        <input type="number" id="cashrest-total" placeholder="1200000" step="1000"/>
+      </div>
+      <label>Остаток в рассрочку на</label>
+      <select id="cashrest-months">
+        <option value="12">12 месяцев — 13%</option>
+        <option value="24">24 месяца — 19%</option>
+      </select>
+      <button class="btn" onclick="calculateCashRest()">Рассчитать →</button>
+    </div>
+    <div id="cashrest-result" class="hidden">
+      <div class="summary-row">
+        <div class="summary-box green">
+          <div class="summary-box-label">Наличными</div>
+          <div class="summary-box-val" id="cashrest-cash-display">—</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">тенге</div>
+        </div>
+        <div class="summary-box gold">
+          <div class="summary-box-label">Остаток (рассрочка)</div>
+          <div class="summary-box-val" id="cashrest-inst-display">—</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px" id="cashrest-inst-label"></div>
+        </div>
+      </div>
+      <div style="position:relative; margin-top:12px">
+        <div class="inst-message" id="cashrest-message-text"></div>
+        <button class="copy-btn" id="copy-cashrest-btn" onclick="copyMsg('cashrest-message-text','copy-cashrest-btn')">КОПИРОВАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  HALYK BANK · ФИНАНСОВЫЙ КАЛЬКУЛЯТОР
+  <div style="margin-top:10px">
+    <a href="https://halykbank.kz/ru" target="_blank" style="color:var(--accent);font-size:12px;font-weight:600;letter-spacing:1px;text-decoration:none;opacity:0.85;border-bottom:1px solid rgba(200,169,110,0.3);padding-bottom:1px;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.85'">Посмотреть курс Halyk →</a>
+  </div>
+</footer>
+
+<script>
+  const TABS = ['converter','installment','ratecalc','paidinst','mixed','cashrest'];
+
+  function switchTab(tab) {
+    TABS.forEach((t, i) => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      document.querySelectorAll('.tab-btn')[i].classList.toggle('active', t === tab);
+    });
+  }
+
+  function getRateForCalc(sell) {
+    let candidate = Math.ceil(sell / 5) * 5;
+    if (candidate - sell < 3) candidate += 5;
+    return candidate;
+  }
+
+  function formatNum(n) {
+    return Math.round(n).toLocaleString('ru-RU');
+  }
+
+  // TAB 1
+  function calculate() {
+    const sell = parseFloat(document.getElementById('rate-sell').value);
+    const amount = parseFloat(document.getElementById('usd-amount').value);
+    if (!sell || !amount) { alert('Введите курс продажи и сумму в долларах'); return; }
+    const rateUsed = getRateForCalc(sell);
+    const total = Math.round(amount * rateUsed);
+    document.getElementById('result-tenge').textContent = formatNum(total) + ' ₸';
+    document.getElementById('result-sub').textContent = `по курсу ${rateUsed} ₸ / $ (продажа ${sell})`;
+    const msg = `Добрый день,\n\nСумма 2-го взноса составляет ${formatNum(amount)}$\nК оплате на сегодня ${formatNum(total)} тенге\nКурс оплаты: ${rateUsed} ₸ за 1$\n\nЕсли планируете оплачивать в другой день, пожалуйста, перед оплатой уточните сумму у координатора\n\nГотовы оплатить?`;
+    document.getElementById('message-text').textContent = msg;
+    document.getElementById('converter-result').classList.remove('hidden');
+    document.getElementById('rate-badge-text').textContent = `Курс продажи: ${sell} ₸`;
+    document.getElementById('rate-badge-wrap').classList.remove('hidden');
+  }
+
+  // TAB 2
+  function calculateInstallment() {
+    const amount = parseFloat(document.getElementById('inst-amount').value);
+    if (!amount) { alert('Введите сумму'); return; }
+    let r12 = Math.ceil(amount / 0.87);
+    if (r12 % 2 === 0) r12 += 1;
+    let r24 = Math.ceil(amount / 0.81);
+    if (r24 % 2 === 0) r24 += 1;
+    document.getElementById('inst-12').textContent = formatNum(r12);
+    document.getElementById('inst-24').textContent = formatNum(r24);
+    const msg = `Добрый день,\n\nСумма составляет ${formatNum(amount)} тенге\n\nРассрочка на 12 месяцев — ${formatNum(r12)} тенге\nРассрочка на 24 месяца — ${formatNum(r24)} тенге\n\n⚠️ Если 2-й взнос оплачивается в рассрочку, в случае отказа в визе процент банка не возвращается.\nВозвратной является только сумма 2-го взноса без учёта процента банка.`;
+    document.getElementById('inst-message-text').textContent = msg;
+    document.getElementById('installment-result').classList.remove('hidden');
+  }
+
+  // TAB 3
+  function calculateRate() {
+    const tenge = parseFloat(document.getElementById('paid-tenge').value);
+    const usd = parseFloat(document.getElementById('paid-usd').value);
+    if (!tenge || !usd) { alert('Введите обе суммы'); return; }
+    const rate = (tenge / usd).toFixed(2);
+    document.getElementById('rate-result').textContent = formatNum(parseFloat(rate));
+    document.getElementById('rate-result-sub').textContent = `₸ за 1$ · ${formatNum(tenge)} ₸ / ${formatNum(usd)}$`;
+    document.getElementById('ratecalc-result').classList.remove('hidden');
+  }
+
+  // TAB 4
+  function calculatePaidInstallment() {
+    const amount = parseFloat(document.getElementById('paidinst-amount').value);
+    const months = parseInt(document.getElementById('paidinst-months').value);
+    if (!amount) { alert('Введите сумму'); return; }
+    const pct = months === 12 ? 13 : 19;
+    const divisor = months === 12 ? 0.87 : 0.81;
+    let total = Math.ceil(amount / divisor);
+    if (total % 2 === 0) total += 1;
+    document.getElementById('paidinst-total').textContent = formatNum(total) + ' ₸';
+    document.getElementById('paidinst-sub').textContent = `включая ${pct}% комиссию банка`;
+    const msg = `Halyk рассрочка ${months} месяцев, ${pct}%\n\nОплачено: ${formatNum(total)} тенге`;
+    document.getElementById('paidinst-message-text').textContent = msg;
+    document.getElementById('paidinst-result').classList.remove('hidden');
+  }
+
+  // TAB 5
+  function calculateMixed() {
+    const instAmt = parseFloat(document.getElementById('mixed-inst').value);
+    const totalAmt = parseFloat(document.getElementById('mixed-total').value);
+    const months = parseInt(document.getElementById('mixed-months').value);
+    if (!instAmt || !totalAmt) { alert('Введите все суммы'); return; }
+
+    const pct = months === 12 ? 13 : 19;
+    const divisor = months === 12 ? 0.87 : 0.81;
+
+    // Сумма которую нам поступит после комиссии банка
+    const netFromInst = Math.round(instAmt * divisor);
+    // Сумма которую нужно доплатить наличными
+    const cash = totalAmt - netFromInst;
+
+    document.getElementById('mixed-inst-display').textContent = formatNum(instAmt);
+    document.getElementById('mixed-inst-net-label').textContent = `−${pct}% = ${formatNum(netFromInst)} ₸`;
+    document.getElementById('mixed-cash-display').textContent = formatNum(cash);
+
+    const msg = `Добрый день,\n\nСумма частичной оплаты в рассрочку и наличными:\n\n📋 Рассрочка: ${formatNum(instAmt)} тенге − ${pct}% = ${formatNum(netFromInst)} тенге\n\n💰 Общая сумма: ${formatNum(totalAmt)} тенге − ${formatNum(netFromInst)} тенге\n\n✅ Итого к оплате наличными: ${formatNum(cash)} тенге\n\nПодскажите, вы будете оплачивать сегодня?`;
+    document.getElementById('mixed-message-text').textContent = msg;
+    document.getElementById('mixed-result').classList.remove('hidden');
+  }
+
+  // TAB 6
+  function calculateCashRest() {
+    const cash = parseFloat(document.getElementById('cashrest-cash').value);
+    const total = parseFloat(document.getElementById('cashrest-total').value);
+    const months = parseInt(document.getElementById('cashrest-months').value);
+    if (!cash || !total) { alert('Введите все суммы'); return; }
+    if (cash >= total) { alert('Наличная сумма не может быть больше или равна общей сумме'); return; }
+
+    const remainder = total - cash;
+    const pct = months === 12 ? 13 : 19;
+    const divisor = months === 12 ? 0.87 : 0.81;
+
+    // Остаток нужно провести через рассрочку — берём ту же логику что в TAB 2
+    let instAmt = Math.ceil(remainder / divisor);
+    if (instAmt % 2 === 0) instAmt += 1;
+
+    document.getElementById('cashrest-cash-display').textContent = formatNum(cash);
+    document.getElementById('cashrest-inst-display').textContent = formatNum(instAmt);
+    document.getElementById('cashrest-inst-label').textContent = `${months} мес · +${pct}% = ${formatNum(instAmt)} ₸`;
+
+    const msg = `Добрый день,\n\nОплачено наличными: ${formatNum(cash)} тенге\nОбщая сумма: ${formatNum(total)} тенге\n\nОстаток: ${formatNum(remainder)} тенге\nОформляется в рассрочку на ${months} месяцев (+${pct}%)\n\n📋 Сумма рассрочки: ${formatNum(instAmt)} тенге\n\n⚠️ В случае отказа в визе процент банка не возвращается.\nВозвратной является только сумма 2-го взноса без учёта процента банка.`;
+    document.getElementById('cashrest-message-text').textContent = msg;
+    document.getElementById('cashrest-result').classList.remove('hidden');
+  }
+
+  function copyMsg(textId, btnId) {
+    const text = document.getElementById(textId).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById(btnId);
+      btn.textContent = '✓ СКОПИРОВАНО';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'КОПИРОВАТЬ'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  // ─── Halyk Bank курс: прямой API ─────────────────────────────────────────
+  // Астанинский филиал = 030102
+  const HALYK_BRANCH = '030102';
+  let rateAutoRefreshTimer = null;
+  let rateCountdownTimer = null;
+  let rateCountdownSec = 0;
+
+  async function fetchHalykRate() {
+    const btn = document.getElementById('fetch-rate-btn');
+    const loading = document.getElementById('widget-loading');
+    const display = document.getElementById('widget-rate-display');
+    const meta = document.getElementById('widget-rate-meta');
+    const timerEl = document.getElementById('widget-rate-timer');
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    loading.style.display = 'flex';
+
+    try {
+      const response = await fetch('/api/halyk-rate', {
+        cache: 'no-cache'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+
+      // Достаём данные по Астанинскому филиалу
+      const history = data?.data?.currencyHistory;
+      if (!history || !history.length) throw new Error('no data');
+      const branches = history[0].branches;
+      const usd = branches[HALYK_BRANCH]?.['USD/KZT'];
+      if (!usd) throw new Error('no USD branch');
+
+      const sell = usd.sell_rate_1;
+      const buy  = usd.buy_rate_1;
+      const dateTitle = history[0].dateTitle || '';
+
+      // Показываем курс
+      display.textContent = sell + ' ₸';
+      meta.textContent = `Покупка: ${buy} ₸ · ${dateTitle}`;
+
+      // Вставляем в поле калькулятора
+      document.getElementById('rate-sell').value = sell;
+      document.getElementById('rate-badge-wrap').classList.remove('hidden');
+      document.getElementById('rate-badge-text').textContent = `Курс продажи Halyk: ${sell} ₸`;
+
+      // Запускаем таймер автообновления 30 мин
+      startAutoRefresh();
+
+    } catch (e) {
+      display.textContent = '—';
+      meta.textContent = '⚠ Не удалось получить курс — введите вручную';
+      timerEl.style.display = 'none';
+      console.error('Halyk rate error:', e);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '⟳ Обновить курс';
+      loading.style.display = 'none';
+    }
+  }
+
+  function startAutoRefresh() {
+    // Сбрасываем предыдущие таймеры
+    if (rateAutoRefreshTimer) clearTimeout(rateAutoRefreshTimer);
+    if (rateCountdownTimer) clearInterval(rateCountdownTimer);
+
+    const INTERVAL_SEC = 30 * 60; // 30 минут
+    rateCountdownSec = INTERVAL_SEC;
+
+    const timerEl = document.getElementById('widget-rate-timer');
+    const countdown = document.getElementById('timer-countdown');
+    timerEl.style.display = 'block';
+
+    // Обратный отсчёт каждую секунду
+    rateCountdownTimer = setInterval(() => {
+      rateCountdownSec--;
+      if (rateCountdownSec <= 0) {
+        clearInterval(rateCountdownTimer);
+        return;
+      }
+      const m = String(Math.floor(rateCountdownSec / 60)).padStart(2, '0');
+      const s = String(rateCountdownSec % 60).padStart(2, '0');
+      countdown.textContent = `${m}:${s}`;
+    }, 1000);
+
+    // Автозапрос через 30 мин
+    rateAutoRefreshTimer = setTimeout(() => {
+      clearInterval(rateCountdownTimer);
+      fetchHalykRate();
+    }, INTERVAL_SEC * 1000);
+  }
+
+  // Загружаем курс автоматически при открытии страницы
+  window.addEventListener('load', () => {
+    fetchHalykRate();
+  });
+  // ─────────────────────────────────────────────────────────────────────────
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (!document.getElementById('tab-converter').classList.contains('hidden')) calculate();
+    else if (!document.getElementById('tab-installment').classList.contains('hidden')) calculateInstallment();
+    else if (!document.getElementById('tab-ratecalc').classList.contains('hidden')) calculateRate();
+    else if (!document.getElementById('tab-paidinst').classList.contains('hidden')) calculatePaidInstallment();
+    else if (!document.getElementById('tab-cashrest').classList.contains('hidden')) calculateCashRest();
+    else calculateMixed();
+  });
+</script>
+</body>
+</html>
